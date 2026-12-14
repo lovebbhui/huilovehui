@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#171216">
+<meta name="robots" content="noindex, nofollow">
 <title>予你 · 我们的时光</title>
 <style>
   :root {
@@ -27,6 +28,45 @@
     overflow-x: hidden;
   }
   ::selection { background: var(--rose-deep); color: #fff; }
+
+  /* ---------- 纪念日密码门（内置数字键盘，不唤系统键盘） ---------- */
+  #gate {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100;
+    background: radial-gradient(ellipse at 50% -10%, #241a22 0%, var(--night) 55%);
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+    transition: opacity .45s ease;
+  }
+  #gate.gone { opacity: 0; pointer-events: none; }
+  .gate-card {
+    width: 100%; max-width: 320px; text-align: center;
+    background: linear-gradient(160deg, var(--night2), #1c151b);
+    border: 1px solid var(--line); border-radius: 20px; padding: 32px 24px 26px;
+  }
+  .gate-card .gate-heart { color: var(--rose); font-size: 22px; animation: beat 2.4s ease-in-out infinite; display: inline-block; }
+  @keyframes beat { 0%,100%{transform:scale(1)} 12%{transform:scale(1.18)} 24%{transform:scale(1)} 36%{transform:scale(1.1)} 48%{transform:scale(1)} }
+  .gate-card h2 { font-size: 18px; letter-spacing: 3px; margin: 12px 0 6px; font-weight: 600; }
+  .gate-card .gate-sub { color: var(--muted); font-size: 12.5px; letter-spacing: 2px; margin-bottom: 20px; }
+  .gate-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 22px; }
+  .gate-dots .dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 1.5px solid var(--line); background: var(--night); transition: background .2s ease, border-color .2s ease;
+  }
+  .gate-dots .dot.on { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 8px rgba(217,179,130,.5); }
+  .gate-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pad-key {
+    font: inherit; font-size: 18px; color: var(--ink);
+    background: var(--night); border: 1px solid var(--line); border-radius: 12px; padding: 13px 0;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none;
+    -webkit-appearance: none; cursor: pointer;
+  }
+  .pad-key:active { border-color: var(--rose); color: var(--rose); }
+  .pad-key.fn { font-size: 13px; color: var(--muted); letter-spacing: 1px; }
+  .gate-card .gate-err { margin-top: 14px; min-height: 18px; font-size: 12px; color: var(--rose); letter-spacing: 1px; }
+  @media (prefers-reduced-motion: reduce) {
+    .gate-card .gate-heart { animation: none; }
+    #gate { transition: none; }
+    .gate-dots .dot { transition: none; }
+  }
 
   /* ---------- 背景粒子 ---------- */
   #bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
@@ -76,6 +116,11 @@
   .counter .days small { font-size: 18px; color: var(--muted); font-weight: 400; margin-left: 6px; letter-spacing: 2px; }
   .counter .hms { margin-top: 10px; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: 1px; }
   .counter .hms b { color: var(--rose); font-weight: 600; }
+  .counter .pill {
+    display: inline-block; margin-top: 14px; font-size: 12.5px; color: var(--gold);
+    border: 1px solid rgba(217,179,130,.45); border-radius: 999px; padding: 5px 16px;
+    letter-spacing: 1px; font-variant-numeric: tabular-nums;
+  }
   .counter .next { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
   .counter .next b { color: var(--gold); font-weight: 600; }
 
@@ -173,12 +218,12 @@
   #finale .big em { font-style: normal; color: var(--rose); }
   #finale .tiny { margin-top: 26px; color: var(--muted); font-size: 12px; letter-spacing: 2px; }
 
-  /* ---------- 编辑面板 ---------- */
+  /* ---------- 编辑面板（默认隐藏齿轮，仅 ?edit=1 显示） ---------- */
   #gearBtn {
     position: fixed; right: 16px; bottom: 16px; z-index: 60;
     width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line);
     background: var(--night2); color: var(--muted); font-size: 19px; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
+    display: none; align-items: center; justify-content: center;
   }
   #editPanel {
     position: fixed; right: 16px; bottom: 70px; z-index: 60; width: 250px;
@@ -197,6 +242,7 @@
     border: 1px solid var(--line); background: var(--night); color: var(--ink);
   }
   #editPanel button.primary { background: var(--rose-deep); border-color: var(--rose-deep); color: #fff; }
+  #editPanel button.export { width: 100%; margin-top: 8px; border-color: var(--gold); color: var(--gold); }
   #editPanel .hint { color: var(--muted); font-size: 11.5px; margin-top: 10px; line-height: 1.6; }
   body.editing [contenteditable] { outline: 1px dashed var(--rose); outline-offset: 3px; border-radius: 4px; }
   [contenteditable]:focus { outline: 1.5px solid var(--gold); }
@@ -204,6 +250,36 @@
 </head>
 <body>
 <canvas id="bg"></canvas>
+
+<!-- ======== 纪念日密码门 ======== -->
+<div id="gate">
+  <div class="gate-card">
+    <div class="gate-heart">♥</div>
+    <h2>嘘，这里只属于我们</h2>
+    <div class="gate-sub">输入 4 位纪念日密码</div>
+    <div class="gate-dots" id="gateDots">
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+    <div class="gate-pad" id="gatePad">
+      <button type="button" class="pad-key" data-key="1">1</button>
+      <button type="button" class="pad-key" data-key="2">2</button>
+      <button type="button" class="pad-key" data-key="3">3</button>
+      <button type="button" class="pad-key" data-key="4">4</button>
+      <button type="button" class="pad-key" data-key="5">5</button>
+      <button type="button" class="pad-key" data-key="6">6</button>
+      <button type="button" class="pad-key" data-key="7">7</button>
+      <button type="button" class="pad-key" data-key="8">8</button>
+      <button type="button" class="pad-key" data-key="9">9</button>
+      <button type="button" class="pad-key fn" data-key="clear">清空</button>
+      <button type="button" class="pad-key" data-key="0">0</button>
+      <button type="button" class="pad-key fn" data-key="del">删除</button>
+    </div>
+    <div class="gate-err" id="gateErr"></div>
+  </div>
+</div>
 
 <main>
   <!-- ======== Hero：在一起天数 ======== -->
@@ -216,127 +292,30 @@
       <div class="label">我 们 在 一 起</div>
       <div class="days"><span id="dayNum">0</span><small>天</small></div>
       <div class="hms"><b id="hNum">00</b> 时 <b id="mNum">00</b> 分 <b id="sNum">00</b> 秒</div>
+      <div class="pill" id="meetPill"></div>
       <div class="next" id="nextAnniv"></div>
-      <div class="next" id="meetCount"></div>
     </div>
 
     <div class="scroll-hint">往 下 滑 ↓</div>
   </section>
 
-  <!-- ======== 时间线 ======== -->
+  <!-- ======== 时间线（由 PAGE_DATA.timeline 渲染） ======== -->
   <section id="timelineSec">
     <div class="sec-tag reveal">TIMELINE</div>
     <h2 class="reveal">我们的时间线</h2>
     <div class="sec-sub reveal">每一个日子，因为有你才算是日子</div>
 
-    <div class="timeline">
-      <div class="t-item gold reveal">
-        <div class="t-date ed" data-k="d1">2026.10.09 · 03:00</div>
-        <div class="t-card">
-          <div class="t-title ed" data-k="t1"><span class="emo">📺</span>第一次相遇</div>
-          <div class="t-text ed" data-k="x1">在直播间里见到你，你居然还找我去渔市单挑呢，笨蛋。从那天起，我就记住你了。</div>
-        </div>
-      </div>
-      <div class="t-item reveal">
-        <div class="t-date ed" data-k="d2">2026.10.11 · 16:46</div>
-        <div class="t-card">
-          <div class="t-title ed" data-k="t2"><span class="emo">💞</span>互关抖音</div>
-          <div class="t-text ed" data-k="x2">我们互关抖音惹。那时候还是很害羞的我，按下关注键的时候，心跳都漏了一拍。</div>
-        </div>
-      </div>
-      <div class="t-item reveal">
-        <div class="t-date ed" data-k="d3">2026.10.16 · 23:20</div>
-        <div class="t-card">
-          <div class="t-title ed" data-k="t3"><span class="emo">🌙</span>终于知道真名了</div>
-          <div class="t-text ed" data-k="x3">终于知道彼此的真名了，开心之。原来你的名字，比想象中还要好听。</div>
-        </div>
-      </div>
-      <div class="t-item reveal">
-        <div class="t-date ed" data-k="d4">2026.10.18 · 05:15</div>
-        <div class="t-card">
-          <div class="t-title ed" data-k="t4"><span class="emo">🫂</span>第一次露出真实的自己</div>
-          <div class="t-text ed" data-k="x4">我们第一次向彼此流露真实的自己，那些脆弱的内心。从那一晚起，我们不再只是屏幕背后的两个人。</div>
-        </div>
-      </div>
-      <div class="t-item reveal">
-        <div class="t-date ed" data-k="d5">2026.10.26 · 19:42</div>
-        <div class="t-card">
-          <div class="t-title ed" data-k="t5"><span class="emo">💌</span>千字文</div>
-          <div class="t-text ed" data-k="x5">我的不安感终于爆发了，你却用最用心的千字文，让我认识了这个世界上独一无二的你。</div>
-        </div>
-      </div>
-      <div class="t-item gold reveal">
-        <div class="t-date ed" data-k="d6">2026.10.30</div>
-        <div class="t-card">
-          <div class="t-title ed" data-k="t6"><span class="emo">⛈️</span>第一次吵架</div>
-          <div class="t-text ed" data-k="x7">那时候的你凶巴巴的，真的很害怕。但我不想失去你，最后和宝宝成功和好&gt;
-          &lt;</div>
-        </div>
-      </div>
-      <div class="t-item gold reveal">
-        <div class="t-date ed" data-k="d7">2026.11.26 · 00:00</div>
-        <div class="t-card">
-          <div class="t-title ed" data-k="t7"><span class="emo">🎂</span>宝宝生日</div>
-          <div class="t-text ed" data-k="x8">宝宝生日啦！但永远只是我的小朋友唷！</div>
-        </div>
-      </div>
-      <div class="t-item reveal">
-        <div class="t-date ed" data-k="d8">2026.11.30 · 22:27</div>
-        <div class="t-card">
-          <div class="t-title ed" data-k="t8"><span class="emo">🎮</span>上分之旅开始</div>
-          <div class="t-text ed" data-k="x9">我们突然买了个瓦号，开始上分之旅 hhh。从今以后，就是并肩作战的关系了。</div>
-        </div>
-      </div>
-      <div class="t-item reveal">
-        <div class="t-date ed" data-k="d9">2026.12.08 · 00:00</div>
-        <div class="t-card">
-          <div class="t-title ed" data-k="t9"><span class="emo">🎉</span>20 的小宝宝诞生</div>
-          <div class="t-text ed" data-k="x10">20 的小宝宝诞生惹～</div>
-        </div>
-      </div>
-      <div class="t-item gold reveal">
-        <div class="t-date ed" data-k="d10">未来 · 暂定 2027.03.24</div>
-        <div class="t-card">
-          <div class="t-title ed" data-k="t10"><span class="emo">🕊️</span>第一次见面</div>
-          <div class="t-text ed" data-k="x11">异地的尽头就是见面。这一天暂定在 2027 年 3 月 24 日，我已经开始倒数了。</div>
-        </div>
-      </div>
-    </div>
+    <div class="timeline" id="timelineBox"></div>
     <div class="t-end reveal">— 故事还长，我们慢慢来 —</div>
   </section>
 
-  <!-- ======== 情信件箱 ======== -->
+  <!-- ======== 情信件箱（由 PAGE_DATA.letters 渲染） ======== -->
   <section id="letterSec">
     <div class="sec-tag reveal">LETTERS</div>
-    <h2 class="reveal">情信件箱</h2>
+    <h2 class="reveal">时光信箱</h2>
     <div class="sec-sub reveal">有四封信，只写给你。想我的时候就拆开一封</div>
 
-    <div class="boxes">
-      <div class="env reveal" data-letter="0">
-        <div class="stamp">NO.1</div>
-        <div class="flap"></div>
-        <h3 class="ed" data-k="e1h">致我的小朋友</h3>
-        <p>点开拆信</p>
-      </div>
-      <div class="env reveal" data-letter="1">
-        <div class="stamp">NO.2</div>
-        <div class="flap"></div>
-        <h3 class="ed" data-k="e2h">致更近一步的我们</h3>
-        <p>点开拆信</p>
-      </div>
-      <div class="env reveal" data-letter="2">
-        <div class="stamp">NO.3</div>
-        <div class="flap"></div>
-        <h3 class="ed" data-k="e3h">致并肩上分的你</h3>
-        <p>点开拆信</p>
-      </div>
-      <div class="env reveal" data-letter="3">
-        <div class="stamp">NO.4</div>
-        <div class="flap"></div>
-        <h3 class="ed" data-k="e4h">致未来的我们</h3>
-        <p>点开拆信</p>
-      </div>
-    </div>
+    <div class="boxes" id="letterBoxes"></div>
   </section>
 
   <!-- ======== 尾声 ======== -->
@@ -362,7 +341,7 @@
   </div>
 </div>
 
-<!-- 编辑面板 -->
+<!-- 编辑面板（默认隐藏，网址加 ?edit=1 才显示齿轮） -->
 <button id="gearBtn" title="编辑">⚙</button>
 <div id="editPanel">
   <label>在一起的日子（改天数用）</label>
@@ -371,43 +350,165 @@
     <button class="primary" id="saveBtn">保存</button>
     <button id="resetBtn">恢复默认</button>
   </div>
-  <div class="hint">编辑模式：点右下角 ⚙ 开启后，页面上的文字可以直接点进去改，改完记得点保存（存在本机浏览器里）。</div>
+  <button class="export" id="exportBtn">导出新版 HTML</button>
+  <div class="hint">编辑模式：点右下角 ⚙ 开启后，页面上的文字可以直接点进去改，改完记得点保存（存在本机浏览器里）。点「导出新版 HTML」可把当前内容下载成新的 index.html。</div>
 </div>
 
 <script>
+/* ============================================================
+   PAGE_DATA：所有数据都集中在这里。
+   以后只改这个对象就好，排版不用动。
+   日期一律用标准格式：YYYY-MM-DDTHH:mm:ss+08:00
+   （苹果 Safari 和微信内置浏览器只认这种带时区的写法，
+     写成 "2026-10-09 03:00" 会解析成 NaN。）
+   ============================================================ */
+const PAGE_DATA = {
+  // 在一起的日子（宝宝生日这天）
+  togetherDate: '2026-11-26T00:00:00+08:00',
+  // 每年纪念日（月, 日）
+  anniversary: [11, 26],
+  // 第一次见面（暂定）
+  meetDate: '2027-03-24T00:00:00+08:00',
+  // 纪念日密码（4 位数字，想换就改这里）
+  password: '1009',
+
+  // 时间线：date 是显示文案，emo 是表情，gold:true 会点亮金色圆点
+  timeline: [
+    { date: '2026.10.09 · 03:00', emo: '📺', title: '第一次相遇', text: '在直播间里见到你，你居然还找我去渔市单挑呢，笨蛋。从那天起，我就记住你了。', gold: true },
+    { date: '2026.10.11 · 16:46', emo: '💞', title: '互关抖音', text: '我们互关抖音惹。那时候还是很害羞的我，按下关注键的时候，心跳都漏了一拍。' },
+    { date: '2026.10.16 · 23:20', emo: '🌙', title: '终于知道真名了', text: '终于知道彼此的真名了，开心之。原来你的名字，比想象中还要好听。' },
+    { date: '2026.10.18 · 05:15', emo: '🫂', title: '第一次露出真实的自己', text: '我们第一次向彼此流露真实的自己，那些脆弱的内心。从那一晚起，我们不再只是屏幕背后的两个人。' },
+    { date: '2026.10.26 · 19:42', emo: '💌', title: '千字文', text: '我的不安感终于爆发了，你却用最用心的千字文，让我认识了这个世界上独一无二的你。' },
+    { date: '2026.10.30', emo: '⛈️', title: '第一次吵架', text: '那时候的你凶巴巴的，真的很害怕。但我不想失去你，最后和宝宝成功和好>\n<', gold: true },
+    { date: '2026.11.26 · 00:00', emo: '🎂', title: '宝宝生日', text: '宝宝生日啦！但永远只是我的小朋友唷！', gold: true },
+    { date: '2026.11.30 · 22:27', emo: '🎮', title: '上分之旅开始', text: '我们突然买了个瓦号，开始上分之旅 hhh。从今以后，就是并肩作战的关系了。' },
+    { date: '2026.12.08 · 00:00', emo: '🎉', title: '20 的小宝宝诞生', text: '20 的小宝宝诞生惹～' },
+    { date: '未来 · 暂定 2027.03.24', emo: '🕊️', title: '第一次见面', text: '异地的尽头就是见面。这一天暂定在 2027 年 3 月 24 日，我已经开始倒数了。', gold: true }
+  ],
+
+  // 四封信：title 是信封标题，body 是信的内容（\n 换行）
+  letters: [
+    { title: '致我的小朋友', body: '这封信还留着空白。\n\n瀛瀛说，最认真的话，要用最认真的心去写，不能敷衍。\n\n所以它还在路上。等我把这行字换掉的那一天，你再拆，好吗？' },
+    { title: '致更近一步的我们', body: '这封信还留着空白。\n\n瀛瀛说，最认真的话，要用最认真的心去写，不能敷衍。\n\n所以它还在路上。等我把这行字换掉的那一天，你再拆，好吗？' },
+    { title: '致并肩上分的你', body: '这封信还留着空白。\n\n瀛瀛说，最认真的话，要用最认真的心去写，不能敷衍。\n\n所以它还在路上。等我把这行字换掉的那一天，你再拆，好吗？' },
+    { title: '致未来的我们', body: '这封信还留着空白。\n\n瀛瀛说，最认真的话，要用最认真的心去写，不能敷衍。\n\n所以它还在路上。等我把这行字换掉的那一天，你再拆，好吗？' }
+  ]
+};
+
 (function () {
   'use strict';
-
-  /* ============ 配置 ============ */
-  var DEFAULT_START = '2026-11-26T00:00:00+08:00'; // 默认在一起日期：宝宝生日这天
-  var ANNIV_MONTH_DAY = [11, 26];                   // 每年纪念日（月, 日）
-  var MEET_DAY = '2027-03-24T00:00:00+08:00';      // 第一次见面（暂定）
-
-  var placeholder = '这封信还留着空白。\n\n瀛瀛说，最认真的话，要用最认真的心去写，不能敷衍。\n\n所以它还在路上。等我把这行字换掉的那一天，你再拆，好吗？';
-
-  var LETTERS = [
-    { title: '致我的小朋友', body: placeholder },
-    { title: '致更近一步的我们', body: placeholder },
-    { title: '致并肩上分的你', body: placeholder },
-    { title: '致未来的我们', body: placeholder }
-  ];
 
   /* ============ 存储 ============ */
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
-  /* ============ 在一起天数 ============ */
-  var startISO = lsGet('mem_start') || DEFAULT_START;
-  var startAt = new Date(startISO).getTime();
-  if (isNaN(startAt)) startAt = new Date(DEFAULT_START).getTime();
+  /* ============ 渲染时间线（读 PAGE_DATA.timeline） ============ */
+  // 保持与旧版一致的 data-k 编号，之前保存过的文字编辑不会丢
+  var XKEYS = ['x1', 'x2', 'x3', 'x4', 'x5', 'x7', 'x8', 'x9', 'x10', 'x11'];
+  var tlBox = document.getElementById('timelineBox');
+  PAGE_DATA.timeline.forEach(function (ev, i) {
+    var item = document.createElement('div');
+    item.className = 't-item reveal' + (ev.gold ? ' gold' : '');
+    var d = document.createElement('div');
+    d.className = 't-date ed'; d.setAttribute('data-k', 'd' + (i + 1)); d.textContent = ev.date;
+    var card = document.createElement('div');
+    card.className = 't-card';
+    var t = document.createElement('div');
+    t.className = 't-title ed'; t.setAttribute('data-k', 't' + (i + 1));
+    var emo = document.createElement('span');
+    emo.className = 'emo'; emo.textContent = ev.emo;
+    t.appendChild(emo); t.appendChild(document.createTextNode(ev.title));
+    var x = document.createElement('div');
+    x.className = 't-text ed'; x.setAttribute('data-k', XKEYS[i] || ('x' + (i + 1))); x.textContent = ev.text;
+    card.appendChild(t); card.appendChild(x);
+    item.appendChild(d); item.appendChild(card);
+    tlBox.appendChild(item);
+  });
+
+  /* ============ 渲染信箱（读 PAGE_DATA.letters） ============ */
+  var letterBoxes = document.getElementById('letterBoxes');
+  PAGE_DATA.letters.forEach(function (L, i) {
+    var env = document.createElement('div');
+    env.className = 'env reveal'; env.setAttribute('data-letter', i);
+    var stamp = document.createElement('div');
+    stamp.className = 'stamp'; stamp.textContent = 'NO.' + (i + 1);
+    var flap = document.createElement('div');
+    flap.className = 'flap';
+    var h3 = document.createElement('h3');
+    h3.className = 'ed'; h3.setAttribute('data-k', 'e' + (i + 1) + 'h'); h3.textContent = L.title;
+    var p = document.createElement('p');
+    p.textContent = '点开拆信';
+    env.appendChild(stamp); env.appendChild(flap); env.appendChild(h3); env.appendChild(p);
+    letterBoxes.appendChild(env);
+  });
+
+  /* ============ 纪念日密码门（内置数字键盘） ============ */
+  var GATE_KEY = 'love_gate_ok';
+  var gate = document.getElementById('gate');
+  var gatePad = document.getElementById('gatePad');
+  var gateErr = document.getElementById('gateErr');
+  var gateDots = document.getElementById('gateDots').querySelectorAll('.dot');
+  var code = '';
+
+  function renderDots() {
+    for (var i = 0; i < gateDots.length; i++) {
+      if (i < code.length) gateDots[i].classList.add('on');
+      else gateDots[i].classList.remove('on');
+    }
+  }
+  function resetCode() { code = ''; renderDots(); }
+
+  function gateUnlocked() { try { return sessionStorage.getItem(GATE_KEY) === '1'; } catch (e) { return false; } }
+  function unlockGate() {
+    try { sessionStorage.setItem(GATE_KEY, '1'); } catch (e) {}
+    gate.classList.add('gone');
+    document.body.style.overflow = '';
+    setTimeout(function () { gate.style.display = 'none'; }, 460);
+  }
+
+  function tryUnlock() {
+    if (code === String(PAGE_DATA.password)) {
+      unlockGate();
+    } else {
+      gateErr.textContent = '不对哦，再想想属于我们的那一天？';
+      setTimeout(function () { gateErr.textContent = ''; resetCode(); }, 500);
+    }
+  }
+
+  gatePad.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.pad-key') : null;
+    if (!btn) return;
+    var k = btn.getAttribute('data-key');
+    if (k === 'clear') { gateErr.textContent = ''; resetCode(); return; }
+    if (k === 'del') { code = code.slice(0, -1); renderDots(); return; }
+    if (code.length >= 4) return;
+    code += k;
+    renderDots();
+    if (code.length === 4) tryUnlock();
+  });
+
+  if (gateUnlocked()) {
+    gate.style.display = 'none';
+  } else {
+    document.body.style.overflow = 'hidden';
+  }
+
+  /* ============ 在一起天数（日期全部用标准 ISO 格式解析） ============ */
+  function parseISO(s, fallback) {
+    var t = new Date(s).getTime();
+    if (isNaN(t)) t = new Date(fallback).getTime();
+    return t;
+  }
+  var startISO = lsGet('mem_start') || PAGE_DATA.togetherDate;
+  var startAt = parseISO(startISO, PAGE_DATA.togetherDate);
 
   var dayNum = document.getElementById('dayNum'),
       hNum = document.getElementById('hNum'),
       mNum = document.getElementById('mNum'),
       sNum = document.getElementById('sNum'),
       nextAnniv = document.getElementById('nextAnniv'),
-      meetCount = document.getElementById('meetCount');
+      meetPill = document.getElementById('meetPill');
 
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
@@ -424,30 +525,32 @@
     sNum.textContent = pad(s);
 
     // 下一个纪念日
+    var MD = PAGE_DATA.anniversary;
     var nowD = new Date();
-    var anniv = new Date(nowD.getFullYear(), ANNIV_MONTH_DAY[0] - 1, ANNIV_MONTH_DAY[1]);
-    if (anniv <= new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate())) {
-      anniv = new Date(nowD.getFullYear() + 1, ANNIV_MONTH_DAY[0] - 1, ANNIV_MONTH_DAY[1]);
+    var today = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
+    var anniv = new Date(nowD.getFullYear(), MD[0] - 1, MD[1]);
+    if (anniv <= today) {
+      anniv = new Date(nowD.getFullYear() + 1, MD[0] - 1, MD[1]);
     }
-    var left = Math.ceil((anniv - new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate())) / 86400000);
+    var left = Math.ceil((anniv - today) / 86400000);
     var n = Math.floor(days / 365) + 1;
     nextAnniv.innerHTML = '再过 <b>' + left + '</b> 天，就是我们在一起第 <b>' + n + '</b> 年的纪念日';
 
-    // 距离第一次见面（暂定 2027-03-24）
-    var meetAt = new Date(MEET_DAY).getTime();
+    // 距离第一次见面：小胶囊倒数
+    var meetAt = parseISO(PAGE_DATA.meetDate, '2027-03-24T00:00:00+08:00');
     var meetLeft = Math.ceil((meetAt - now) / 86400000);
     if (meetLeft > 0) {
-      meetCount.innerHTML = '距离我们第一次见面还有 <b>' + meetLeft + '</b> 天 · 2027.03.24（暂定）';
+      meetPill.textContent = '距离第一次见面还有 ' + meetLeft + ' 天';
     } else if (meetLeft === 0) {
-      meetCount.innerHTML = '就是我们第一次见面的日子 ♡';
+      meetPill.textContent = '就是第一次见面的日子 ♡';
     } else {
-      meetCount.innerHTML = '我们第一次见面已经过去啦 ♡';
+      meetPill.textContent = '第一次见面已经过去啦 ♡';
     }
   }
   tickCounter();
   setInterval(tickCounter, 1000);
 
-  /* ============ 滚动显现 ============ */
+  /* ============ 滚动显现（要在动态渲染之后注册） ============ */
   if ('IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
@@ -497,7 +600,6 @@
     c.fill();
   }
 
-  var lastT = 0;
   function bgLoop(t) {
     ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
     for (var i = 0; i < parts.length; i++) {
@@ -533,7 +635,7 @@
     var idx = parseInt(env.getAttribute('data-letter'), 10);
     if (opened[idx]) env.classList.add('opened');
     env.addEventListener('click', function () {
-      var L = LETTERS[idx];
+      var L = PAGE_DATA.letters[idx];
       if (!L) return;
       lpTitle.textContent = L.title;
       var d = new Date();
@@ -553,11 +655,13 @@
   document.getElementById('lpClose').addEventListener('click', closeLetter);
   overlay.addEventListener('click', function (e) { if (e.target === overlay) closeLetter(); });
 
-  /* ============ 编辑模式 ============ */
+  /* ============ 编辑模式（默认隐藏，只有 ?edit=1 才显示齿轮） ============ */
   var gearBtn = document.getElementById('gearBtn');
   var editPanel = document.getElementById('editPanel');
   var startDateInput = document.getElementById('startDate');
   var editing = false;
+  var EDIT_MODE = /[?&]edit=1(?=&|#|$)/.test(location.search);
+  if (EDIT_MODE) gearBtn.style.display = 'flex';
 
   // 应用已保存的文字编辑
   var savedEdits = {};
@@ -569,7 +673,7 @@
   if (lsGet('mem_start')) {
     startDateInput.value = lsGet('mem_start').slice(0, 10);
   } else {
-    startDateInput.value = DEFAULT_START.slice(0, 10);
+    startDateInput.value = PAGE_DATA.togetherDate.slice(0, 10);
   }
 
   gearBtn.addEventListener('click', function () {
@@ -586,7 +690,7 @@
     // 存日期
     if (startDateInput.value) {
       lsSet('mem_start', startDateInput.value + 'T00:00:00+08:00');
-      startAt = new Date(startDateInput.value + 'T00:00:00+08:00').getTime();
+      startAt = parseISO(startDateInput.value + 'T00:00:00+08:00', PAGE_DATA.togetherDate);
       tickCounter();
     }
     // 存文字
@@ -608,6 +712,44 @@
     if (!confirm('确定恢复默认内容吗？你改过的文字和日期会被清掉。')) return;
     lsDel('mem_edits'); lsDel('mem_start'); lsDel('mem_opened');
     location.reload();
+  });
+
+  /* ============ 导出新版 HTML ============ */
+  document.getElementById('exportBtn').addEventListener('click', function () {
+    var clone = document.documentElement.cloneNode(true);
+    // 清空动态渲染容器：页面打开时脚本会按 PAGE_DATA 重新渲染，
+    // 不清空的话导出的文件会把时间线和信箱重复渲染两遍
+    var tl = clone.querySelector('#timelineBox');
+    if (tl) tl.innerHTML = '';
+    var lb = clone.querySelector('#letterBoxes');
+    if (lb) lb.innerHTML = '';
+    // 清理编辑态残留，让导出的文件是干净的默认状态
+    var b = clone.querySelector('body');
+    if (b) b.classList.remove('editing');
+    clone.querySelectorAll('[contenteditable]').forEach(function (el) { el.removeAttribute('contenteditable'); });
+    var g = clone.querySelector('#gate');
+    if (g) { g.style.display = ''; g.classList.remove('gone'); }
+    var gb = clone.querySelector('#gearBtn');
+    if (gb) gb.style.display = '';
+    var ep = clone.querySelector('#editPanel');
+    if (ep) ep.classList.remove('show');
+    var lo = clone.querySelector('#letterOverlay');
+    if (lo) lo.classList.remove('show');
+    var html = '<!DOCTYPE html>\n' + clone.outerHTML;
+    // 把编辑面板里选的起始日期同步进 PAGE_DATA.togetherDate
+    if (startDateInput.value) {
+      html = html.replace(
+        /togetherDate:\s*'[^']*'/,
+        "togetherDate: '" + startDateInput.value + "T00:00:00+08:00'"
+      );
+    }
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'index.html';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   });
 })();
 </script>
