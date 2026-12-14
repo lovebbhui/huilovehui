@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#171216">
+<title>予你 · 我们的时光</title>
+<style>
+  :root {
+    --night: #171216;
+    --night2: #211a20;
+    --card: #251d24;
+    --ink: #f3e9df;
+    --muted: #a89890;
+    --rose: #e8a0a8;
+    --rose-deep: #c9747f;
+    --gold: #d9b382;
+    --line: #3a2f38;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--night);
+    color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+  ::selection { background: var(--rose-deep); color: #fff; }
+
+  /* ---------- 背景粒子 ---------- */
+  #bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+  main { position: relative; z-index: 1; }
+
+  /* ---------- 通用 ---------- */
+  section { padding: 88px 22px; max-width: 680px; margin: 0 auto; }
+  .sec-tag {
+    display: inline-block; font-size: 12px; letter-spacing: 4px; color: var(--gold);
+    border: 1px solid var(--line); border-radius: 999px; padding: 5px 16px; margin-bottom: 18px;
+  }
+  h2 { font-size: 26px; font-weight: 700; letter-spacing: 2px; margin-bottom: 8px; }
+  .sec-sub { color: var(--muted); font-size: 14px; margin-bottom: 40px; }
+
+  .reveal { opacity: 0; transform: translateY(26px); transition: opacity .8s ease, transform .8s ease; }
+  .reveal.on { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+    html { scroll-behavior: auto; }
+  }
+
+  /* ---------- Hero ---------- */
+  #hero {
+    min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 40px 22px; position: relative;
+  }
+  #hero .kicker { font-size: 13px; letter-spacing: 6px; color: var(--rose); margin-bottom: 20px; }
+  #hero h1 {
+    font-family: "Songti SC", "Noto Serif SC", "SimSun", serif;
+    font-size: clamp(34px, 9vw, 54px); font-weight: 700; letter-spacing: 8px; line-height: 1.4;
+  }
+  #hero h1 em { font-style: normal; color: var(--rose); }
+  #hero .sub { color: var(--muted); margin-top: 16px; font-size: 15px; letter-spacing: 2px; }
+
+  .counter {
+    margin-top: 52px; width: 100%; max-width: 460px;
+    background: linear-gradient(160deg, var(--night2), #1c151b);
+    border: 1px solid var(--line); border-radius: 20px; padding: 28px 18px 22px;
+  }
+  .counter .label { font-size: 13px; color: var(--muted); letter-spacing: 3px; margin-bottom: 14px; }
+  .counter .days {
+    font-family: "Songti SC", "Noto Serif SC", serif;
+    font-size: clamp(46px, 13vw, 68px); font-weight: 700; color: var(--gold);
+    font-variant-numeric: tabular-nums; line-height: 1.1;
+  }
+  .counter .days small { font-size: 18px; color: var(--muted); font-weight: 400; margin-left: 6px; letter-spacing: 2px; }
+  .counter .hms { margin-top: 10px; font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  .counter .hms b { color: var(--rose); font-weight: 600; }
+  .counter .next { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+  .counter .next b { color: var(--gold); font-weight: 600; }
+
+  .scroll-hint { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 12px; letter-spacing: 3px; animation: bob 2.2s ease-in-out infinite; }
+  @keyframes bob { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 8px); } }
+  @media (prefers-reduced-motion: reduce) { .scroll-hint { animation: none; } }
+
+  /* ---------- 时间线 ---------- */
+  .timeline { position: relative; margin-left: 8px; }
+  .timeline::before {
+    content: ""; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 2px;
+    background: linear-gradient(var(--rose-deep), var(--gold), transparent);
+    border-radius: 2px; opacity: .55;
+  }
+  .t-item { position: relative; padding: 0 0 42px 36px; }
+  .t-item:last-child { padding-bottom: 6px; }
+  .t-item::before {
+    content: ""; position: absolute; left: 1px; top: 7px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--night); border: 3px solid var(--rose); box-shadow: 0 0 0 4px rgba(232,160,168,.12);
+  }
+  .t-item.gold::before { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(217,179,130,.12); }
+  .t-date { font-size: 13px; color: var(--gold); letter-spacing: 2px; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+  .t-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px;
+    transition: transform .3s ease, border-color .3s ease;
+  }
+  .t-card:active { transform: scale(.985); }
+  .t-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; letter-spacing: 1px; }
+  .t-title .emo { margin-right: 8px; }
+  .t-text { font-size: 14.5px; color: var(--muted); }
+  .t-end { text-align: center; color: var(--rose); font-size: 14px; letter-spacing: 3px; padding: 10px 0 4px 36px; }
+
+  /* ---------- 信箱 ---------- */
+  .boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 480px) { .boxes { grid-template-columns: 1fr; } }
+  .env {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 26px 20px; cursor: pointer; text-align: center; position: relative; overflow: hidden;
+    transition: transform .25s ease, border-color .25s ease;
+  }
+  .env:active { transform: scale(.96); }
+  .env .flap {
+    width: 54px; height: 38px; margin: 0 auto 14px; position: relative;
+    background: var(--night2); border: 1.5px solid var(--rose-deep); border-radius: 6px;
+  }
+  .env .flap::before {
+    content: ""; position: absolute; left: -1.5px; right: -1.5px; top: -1.5px; height: 20px;
+    background: var(--night2); border: 1.5px solid var(--rose-deep); border-bottom: none;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .env .flap::after {
+    content: "💌"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .env h3 { font-size: 16px; letter-spacing: 1px; margin-bottom: 6px; }
+  .env p { font-size: 12.5px; color: var(--muted); }
+  .env .stamp {
+    position: absolute; top: 12px; right: 12px; font-size: 10px; color: var(--gold);
+    border: 1px solid var(--gold); border-radius: 4px; padding: 2px 7px; letter-spacing: 1px;
+    transform: rotate(8deg); opacity: .8;
+  }
+  .env.opened .stamp { color: var(--rose); border-color: var(--rose); }
+
+  /* 信纸弹层 */
+  #letterOverlay {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    align-items: center; justify-content: center; padding: 22px;
+    background: rgba(12,9,12,.82); backdrop-filter: blur(6px);
+  }
+  #letterOverlay.show { display: flex; }
+  .paper {
+    width: 100%; max-width: 480px; max-height: 78svh; overflow-y: auto;
+    background: #f7efe3; color: #4a3a35; border-radius: 14px; padding: 34px 28px 30px;
+    font-family: "Songti SC", "Noto Serif SC", "SimSun", serif;
+    box-shadow: 0 24px 60px rgba(0,0,0,.5);
+    animation: unfold .5s ease both;
+  }
+  @keyframes unfold { from { transform: scaleY(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .paper { animation: none; } }
+  .paper h3 { font-size: 20px; letter-spacing: 2px; margin-bottom: 4px; color: #8a5a5a; }
+  .paper .p-date { font-size: 12px; color: #b09a8a; letter-spacing: 2px; margin-bottom: 18px; }
+  .paper .p-body { font-size: 15.5px; line-height: 2.1; white-space: pre-wrap; }
+  .paper .p-sign { margin-top: 22px; text-align: right; font-size: 14px; color: #8a5a5a; }
+  .paper .close-row { margin-top: 26px; text-align: center; }
+  .paper .close-row button {
+    font: inherit; font-size: 14px; letter-spacing: 2px; color: #f7efe3; background: #8a5a5a;
+    border: none; border-radius: 999px; padding: 10px 34px; cursor: pointer;
+  }
+
+  /* ---------- 尾声 ---------- */
+  #finale { text-align: center; padding-bottom: 120px; }
+  #finale .big {
+    font-family: "Songti SC", "Noto Serif SC", serif;
+    font-size: clamp(22px, 6vw, 30px); letter-spacing: 4px; line-height: 2;
+  }
+  #finale .big em { font-style: normal; color: var(--rose); }
+  #finale .tiny { margin-top: 26px; color: var(--muted); font-size: 12px; letter-spacing: 2px; }
+
+  /* ---------- 编辑面板 ---------- */
+  #gearBtn {
+    position: fixed; right: 16px; bottom: 16px; z-index: 60;
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line);
+    background: var(--night2); color: var(--muted); font-size: 19px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #editPanel {
+    position: fixed; right: 16px; bottom: 70px; z-index: 60; width: 250px;
+    background: var(--night2); border: 1px solid var(--line); border-radius: 16px; padding: 18px;
+    display: none; font-size: 13px;
+  }
+  #editPanel.show { display: block; }
+  #editPanel label { color: var(--muted); display: block; margin-bottom: 6px; letter-spacing: 1px; }
+  #editPanel input[type=date] {
+    width: 100%; background: var(--night); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: 8px 10px; font: inherit; margin-bottom: 14px; color-scheme: dark;
+  }
+  #editPanel .row { display: flex; gap: 8px; }
+  #editPanel button {
+    flex: 1; font: inherit; padding: 9px 0; border-radius: 8px; cursor: pointer; letter-spacing: 1px;
+    border: 1px solid var(--line); background: var(--night); color: var(--ink);
+  }
+  #editPanel button.primary { background: var(--rose-deep); border-color: var(--rose-deep); color: #fff; }
+  #editPanel .hint { color: var(--muted); font-size: 11.5px; margin-top: 10px; line-height: 1.6; }
+  body.editing [contenteditable] { outline: 1px dashed var(--rose); outline-offset: 3px; border-radius: 4px; }
+  [contenteditable]:focus { outline: 1.5px solid var(--gold); }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<main>
+  <!-- ======== Hero：在一起天数 ======== -->
+  <section id="hero">
+    <div class="kicker reveal">A PLACE FOR US</div>
+    <h1 class="reveal">予你<br>我们的<em>时光</em></h1>
+    <div class="sub reveal">这里收着我们走过的每一步</div>
+
+    <div class="counter reveal">
+      <div class="label">我 们 在 一 起</div>
+      <div class="days"><span id="dayNum">0</span><small>天</small></div>
+      <div class="hms"><b id="hNum">00</b> 时 <b id="mNum">00</b> 分 <b id="sNum">00</b> 秒</div>
+      <div class="next" id="nextAnniv"></div>
+    </div>
+
+    <div class="scroll-hint">往 下 滑 ↓</div>
+  </section>
+
+  <!-- ======== 时间线 ======== -->
+  <section id="timelineSec">
+    <div class="sec-tag reveal">TIMELINE</div>
+    <h2 class="reveal">我们的时间线</h2>
+    <div class="sec-sub reveal">每一个日子，因为有你才算是日子</div>
+
+    <div class="timeline">
+      <div class="t-item reveal">
+        <div class="t-date ed" data-k="d1">2024.06.01</div>
+        <div class="t-card">
+          <div class="t-title ed" data-k="t1"><span class="emo">✨</span>第一次见面</div>
+          <div class="t-text ed" data-k="x1">人海那么挤，我一眼就认出你了。那天回家路上我一直在笑，现在想起来还在笑。</div>
+        </div>
+      </div>
+      <div class="t-item gold reveal">
+        <div class="t-date ed" data-k="d2">2024.06.15</div>
+        <div class="t-card">
+          <div class="t-title ed" data-k="t2"><span class="emo">🌹</span>我们在一起了</div>
+          <div class="t-text ed" data-k="x2">你说「好」的那一刻，我觉得自己是全世界最幸运的人。从今天起，我的未来里都有你。</div>
+        </div>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-date ed" data-k="d3">2024.08.20</div>
+        <div class="t-card">
+          <div class="t-title ed" data-k="t3"><span class="emo">🚂</span>第一次一起旅行</div>
+          <div class="t-text ed" data-k="x3">海风、夕阳、还有你靠在我肩膀上睡着的样子。那一刻我许愿：以后每一次旅行都想这样。</div>
+        </div>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-date ed" data-k="d4">2024.12.31</div>
+        <div class="t-card">
+          <div class="t-title ed" data-k="t4"><span class="emo">🎆</span>一起跨的年</div>
+          <div class="t-text ed" data-k="x4">倒数的时候我许了两个愿望：一个关于你，一个关于我们。两个都想悄悄实现给你看。</div>
+        </div>
+      </div>
+      <div class="t-item reveal">
+        <div class="t-date ed" data-k="d5">2025.03.08</div>
+        <div class="t-card">
+          <div class="t-title ed" data-k="t5"><span class="emo">🫂</span>第一次吵架，然后抱住了你</div>
+          <div class="t-text ed" data-k="x5">吵完架我先低头的。不是认输，是舍不得。抱着你的时候我明白了：赢了对错，输了你，那才是真的输。</div>
+        </div>
+      </div>
+      <div class="t-item gold reveal">
+        <div class="t-date ed" data-k="d6">未来 · 待写入</div>
+        <div class="t-card">
+          <div class="t-title ed" data-k="t6"><span class="emo">🕊️</span>未完待续</div>
+          <div class="t-text ed" data-k="x6">这一页还空着。没关系，我们不急，慢慢写，一天一页，写到很老很老。</div>
+        </div>
+      </div>
+    </div>
+    <div class="t-end reveal">— 故事还长，我们慢慢来 —</div>
+  </section>
+
+  <!-- ======== 情信件箱 ======== -->
+  <section id="letterSec">
+    <div class="sec-tag reveal">LETTERS</div>
+    <h2 class="reveal">情信件箱</h2>
+    <div class="sec-sub reveal">有四封信，只写给你。想我的时候就拆开一封</div>
+
+    <div class="boxes">
+      <div class="env reveal" data-letter="0">
+        <div class="stamp">NO.1</div>
+        <div class="flap"></div>
+        <h3 class="ed" data-k="e1h">致第一次心动的你</h3>
+        <p>点开拆信</p>
+      </div>
+      <div class="env reveal" data-letter="1">
+        <div class="stamp">NO.2</div>
+        <div class="flap"></div>
+        <h3 class="ed" data-k="e2h">致陪我看剧的你</h3>
+        <p>点开拆信</p>
+      </div>
+      <div class="env reveal" data-letter="2">
+        <div class="stamp">NO.3</div>
+        <div class="flap"></div>
+        <h3 class="ed" data-k="e3h">致吵架后抱我的你</h3>
+        <p>点开拆信</p>
+      </div>
+      <div class="env reveal" data-letter="3">
+        <div class="stamp">NO.4</div>
+        <div class="flap"></div>
+        <h3 class="ed" data-k="e4h">致未来的我们</h3>
+        <p>点开拆信</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== 尾声 ======== -->
+  <section id="finale">
+    <div class="big reveal">
+      我以前觉得，喜欢是<em>心动</em>。<br>
+      后来才明白，喜欢是<em>安心</em>——<br>
+      是知道无论多晚，<br>
+      都有一个人在等我回家。
+    </div>
+    <div class="tiny reveal">这个页面只属于我们两个人 ♡</div>
+  </section>
+</main>
+
+<!-- 信纸弹层 -->
+<div id="letterOverlay">
+  <div class="paper">
+    <h3 id="lpTitle"></h3>
+    <div class="p-date" id="lpDate"></div>
+    <div class="p-body" id="lpBody"></div>
+    <div class="p-sign">—— 永远站在你这边的我</div>
+    <div class="close-row"><button id="lpClose">收好这封信</button></div>
+  </div>
+</div>
+
+<!-- 编辑面板 -->
+<button id="gearBtn" title="编辑">⚙</button>
+<div id="editPanel">
+  <label>在一起的日子（改天数用）</label>
+  <input type="date" id="startDate">
+  <div class="row">
+    <button class="primary" id="saveBtn">保存</button>
+    <button id="resetBtn">恢复默认</button>
+  </div>
+  <div class="hint">编辑模式：点右下角 ⚙ 开启后，页面上的文字可以直接点进去改，改完记得点保存（存在本机浏览器里）。</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============ 配置 ============ */
+  var DEFAULT_START = '2024-06-15T00:00:00+08:00'; // 默认在一起日期（示例，可改）
+  var ANNIV_MONTH_DAY = [6, 15];                    // 每年纪念日（月, 日）
+
+  var LETTERS = [
+    {
+      title: '致第一次心动的你',
+      body: '还记得我们第一次见面吗?\n\n那天你穿了一件很好看的衣服，说话的时候眼睛会亮。我发现我的视线根本没办法从你身上移开。\n\n后来有人问我什么是心动，我脑子里全是你的样子。\n\n谢谢你，在那一天，走向了我。'
+    },
+    {
+      title: '致陪我看剧的你',
+      body: '其实我不太爱看剧。\n\n但是和你一起看的时候，一部烂片都能变得好看。\n\n后来我想明白了——不是剧好看，是身边是你。\n\n所以以后不管看什么，都要一起看。这是约定。'
+    },
+    {
+      title: '致吵架后抱我的你',
+      body: '我们吵架的时候，我也会犯浑，也会说难听的话。\n\n但你从来没有真的放开过我。\n\n那次你先抱的我。你的怀抱让我知道：爱不是不吵架，是吵完架，我还想牵你的手。\n\n对不起，也谢谢你。以后换我先抱你。'
+    },
+    {
+      title: '致未来的我们',
+      body: '我不知道未来的路具体会长成什么样。\n\n但我知道我想和谁走。\n\n想和你去很多很多地方，想在很多个深夜一起看同一部老片，想在某个普通的周末早上一起赖床。\n\n慢慢来，我不急。\n\n只要最后是你，晚一点也没关系。'
+    }
+  ];
+
+  /* ============ 存储 ============ */
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  /* ============ 在一起天数 ============ */
+  var startISO = lsGet('mem_start') || DEFAULT_START;
+  var startAt = new Date(startISO).getTime();
+  if (isNaN(startAt)) startAt = new Date(DEFAULT_START).getTime();
+
+  var dayNum = document.getElementById('dayNum'),
+      hNum = document.getElementById('hNum'),
+      mNum = document.getElementById('mNum'),
+      sNum = document.getElementById('sNum'),
+      nextAnniv = document.getElementById('nextAnniv');
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function tickCounter() {
+    var now = Date.now();
+    var diff = Math.max(now - startAt, 0);
+    var days = Math.floor(diff / 86400000);
+    var h = Math.floor(diff % 86400000 / 3600000);
+    var m = Math.floor(diff % 3600000 / 60000);
+    var s = Math.floor(diff % 60000 / 1000);
+    dayNum.textContent = days;
+    hNum.textContent = pad(h);
+    mNum.textContent = pad(m);
+    sNum.textContent = pad(s);
+
+    // 下一个纪念日
+    var nowD = new Date();
+    var anniv = new Date(nowD.getFullYear(), ANNIV_MONTH_DAY[0] - 1, ANNIV_MONTH_DAY[1]);
+    if (anniv <= new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate())) {
+      anniv = new Date(nowD.getFullYear() + 1, ANNIV_MONTH_DAY[0] - 1, ANNIV_MONTH_DAY[1]);
+    }
+    var left = Math.ceil((anniv - new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate())) / 86400000);
+    var n = Math.floor(days / 365) + 1;
+    nextAnniv.innerHTML = '再过 <b>' + left + '</b> 天，就是我们在一起第 <b>' + n + '</b> 年的纪念日';
+  }
+  tickCounter();
+  setInterval(tickCounter, 1000);
+
+  /* ============ 滚动显现 ============ */
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('on'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
+  } else {
+    document.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('on'); });
+  }
+
+  /* ============ 背景粒子（小心心+星光） ============ */
+  var cv = document.getElementById('bg');
+  var ctx = cv.getContext('2d');
+  var parts = [];
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function sizeBg() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(window.innerWidth * dpr);
+    cv.height = Math.round(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  sizeBg();
+  window.addEventListener('resize', sizeBg);
+
+  var COUNT = Math.min(Math.floor(window.innerWidth / 14), 60);
+  for (var i = 0; i < COUNT; i++) {
+    parts.push({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: Math.random() * 2 + 0.6,
+      vy: -(0.08 + Math.random() * 0.25),
+      vx: (Math.random() - 0.5) * 0.12,
+      heart: Math.random() < 0.18,
+      tw: Math.random() * Math.PI * 2
+    });
+  }
+
+  function drawHeart(c, x, y, r) {
+    c.beginPath();
+    c.moveTo(x, y + r * 0.3);
+    c.bezierCurveTo(x, y - r * 0.3, x - r, y - r * 0.3, x - r, y + r * 0.1);
+    c.bezierCurveTo(x - r, y + r * 0.6, x, y + r * 0.9, x, y + r * 1.2);
+    c.bezierCurveTo(x, y + r * 0.9, x + r, y + r * 0.6, x + r, y + r * 0.1);
+    c.bezierCurveTo(x + r, y - r * 0.3, x, y - r * 0.3, x, y + r * 0.3);
+    c.fill();
+  }
+
+  var lastT = 0;
+  function bgLoop(t) {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (!reduced) {
+        p.y += p.vy; p.x += p.vx; p.tw += 0.02;
+        if (p.y < -10) { p.y = window.innerHeight + 10; p.x = Math.random() * window.innerWidth; }
+        if (p.x < -10) p.x = window.innerWidth + 10;
+        if (p.x > window.innerWidth + 10) p.x = -10;
+      }
+      var a = 0.14 + 0.2 * Math.abs(Math.sin(p.tw));
+      if (p.heart) {
+        ctx.fillStyle = 'rgba(232,160,168,' + a.toFixed(3) + ')';
+        drawHeart(ctx, p.x, p.y, p.r * 1.6);
+      } else {
+        ctx.fillStyle = 'rgba(217,179,130,' + (a * 0.9).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (!reduced) requestAnimationFrame(bgLoop);
+  }
+  requestAnimationFrame(bgLoop);
+
+  /* ============ 拆信 ============ */
+  var overlay = document.getElementById('letterOverlay');
+  var lpTitle = document.getElementById('lpTitle'),
+      lpDate = document.getElementById('lpDate'),
+      lpBody = document.getElementById('lpBody');
+  var opened = {};
+  try { opened = JSON.parse(lsGet('mem_opened') || '{}'); } catch (e) { opened = {}; }
+
+  document.querySelectorAll('.env').forEach(function (env) {
+    var idx = parseInt(env.getAttribute('data-letter'), 10);
+    if (opened[idx]) env.classList.add('opened');
+    env.addEventListener('click', function () {
+      var L = LETTERS[idx];
+      if (!L) return;
+      lpTitle.textContent = L.title;
+      var d = new Date();
+      lpDate.textContent = d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · 第 ' + Math.max(Math.floor((Date.now() - startAt) / 86400000), 0) + ' 天';
+      lpBody.textContent = L.body;
+      overlay.classList.add('show');
+      document.body.style.overflow = 'hidden';
+      opened[idx] = 1;
+      lsSet('mem_opened', JSON.stringify(opened));
+      env.classList.add('opened');
+    });
+  });
+  function closeLetter() {
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+  document.getElementById('lpClose').addEventListener('click', closeLetter);
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) closeLetter(); });
+
+  /* ============ 编辑模式 ============ */
+  var gearBtn = document.getElementById('gearBtn');
+  var editPanel = document.getElementById('editPanel');
+  var startDateInput = document.getElementById('startDate');
+  var editing = false;
+
+  // 应用已保存的文字编辑
+  var savedEdits = {};
+  try { savedEdits = JSON.parse(lsGet('mem_edits') || '{}'); } catch (e) { savedEdits = {}; }
+  Object.keys(savedEdits).forEach(function (k) {
+    var el = document.querySelector('[data-k="' + k + '"]');
+    if (el) el.innerHTML = savedEdits[k];
+  });
+  if (lsGet('mem_start')) {
+    startDateInput.value = lsGet('mem_start').slice(0, 10);
+  } else {
+    startDateInput.value = DEFAULT_START.slice(0, 10);
+  }
+
+  gearBtn.addEventListener('click', function () {
+    editing = !editing;
+    editPanel.classList.toggle('show', editing);
+    gearBtn.textContent = editing ? '✕' : '⚙';
+    document.body.classList.toggle('editing', editing);
+    document.querySelectorAll('.ed').forEach(function (el) {
+      el.contentEditable = editing ? 'true' : 'false';
+    });
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', function () {
+    // 存日期
+    if (startDateInput.value) {
+      lsSet('mem_start', startDateInput.value + 'T00:00:00+08:00');
+      startAt = new Date(startDateInput.value + 'T00:00:00+08:00').getTime();
+      tickCounter();
+    }
+    // 存文字
+    var edits = {};
+    document.querySelectorAll('[data-k]').forEach(function (el) {
+      edits[el.getAttribute('data-k')] = el.innerHTML;
+    });
+    lsSet('mem_edits', JSON.stringify(edits));
+    // 退出编辑
+    editing = false;
+    editPanel.classList.remove('show');
+    gearBtn.textContent = '⚙';
+    document.body.classList.remove('editing');
+    document.querySelectorAll('.ed').forEach(function (el) { el.contentEditable = 'false'; });
+    alert('已保存到你这台设备的浏览器里。');
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    if (!confirm('确定恢复默认内容吗？你改过的文字和日期会被清掉。')) return;
+    lsDel('mem_edits'); lsDel('mem_start'); lsDel('mem_opened');
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>
