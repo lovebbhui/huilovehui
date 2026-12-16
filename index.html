@@ -29,7 +29,7 @@
   }
   ::selection { background: var(--rose-deep); color: #fff; }
 
-  /* ---------- 纪念日密码门（内置数字键盘，不唤系统键盘） ---------- */
+  /* ---------- 相遇日密码门（内置数字键盘，不唤系统键盘） ---------- */
   #gate {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100;
     background: radial-gradient(ellipse at 50% -10%, #241a22 0%, var(--night) 55%);
@@ -251,12 +251,12 @@
 <body>
 <canvas id="bg"></canvas>
 
-<!-- ======== 纪念日密码门 ======== -->
+<!-- ======== 相遇日密码门 ======== -->
 <div id="gate">
   <div class="gate-card">
     <div class="gate-heart">♥</div>
     <h2>嘘，这里只属于我们</h2>
-    <div class="gate-sub">输入 4 位纪念日密码</div>
+    <div class="gate-sub">输入 4 位相遇日密码</div>
     <div class="gate-dots" id="gateDots">
       <div class="dot"></div>
       <div class="dot"></div>
@@ -362,6 +362,8 @@
    （苹果 Safari 和微信内置浏览器只认这种带时区的写法，
      写成 "2026-10-09 03:00" 会解析成 NaN。）
    ============================================================ */
+// ==PAGE_DATA_BEGIN==
+// 注意：这两行标记是「导出新版 HTML」整段替换 PAGE_DATA 时用的，不要删掉
 const PAGE_DATA = {
   // 在一起的日子（宝宝生日这天）
   togetherDate: '2026-11-26T00:00:00+08:00',
@@ -369,8 +371,9 @@ const PAGE_DATA = {
   anniversary: [11, 26],
   // 第一次见面（暂定）
   meetDate: '2027-03-24T00:00:00+08:00',
-  // 纪念日密码（4 位数字，想换就改这里）
-  password: '1009',
+  // 相遇日密码的 SHA-256 哈希（十六进制）。页面里不再保存明文密码；
+  // 想换密码的话，把新密码的 SHA-256 哈希填到这里即可（4 位数字）。
+  passwordHash: '6ad4a6b1e5ea5569795e516d71909e0ce4809d9dc983d2c219144f684f816e12',
 
   // 时间线：date 是显示文案，emo 是表情，gold:true 会点亮金色圆点
   timeline: [
@@ -393,7 +396,8 @@ const PAGE_DATA = {
     { title: '致并肩上分的你', body: '这封信还留着空白。\n\n瀛瀛说，最认真的话，要用最认真的心去写，不能敷衍。\n\n所以它还在路上。等我把这行字换掉的那一天，你再拆，好吗？' },
     { title: '致未来的我们', body: '这封信还留着空白。\n\n瀛瀛说，最认真的话，要用最认真的心去写，不能敷衍。\n\n所以它还在路上。等我把这行字换掉的那一天，你再拆，好吗？' }
   ]
-};
+  };
+  // ==PAGE_DATA_END==
 
 (function () {
   'use strict';
@@ -443,7 +447,7 @@ const PAGE_DATA = {
     letterBoxes.appendChild(env);
   });
 
-  /* ============ 纪念日密码门（内置数字键盘） ============ */
+  /* ============ 相遇日密码门（内置数字键盘） ============ */
   var GATE_KEY = 'love_gate_ok';
   var gate = document.getElementById('gate');
   var gatePad = document.getElementById('gatePad');
@@ -459,21 +463,108 @@ const PAGE_DATA = {
   }
   function resetCode() { code = ''; renderDots(); }
 
-  function gateUnlocked() { try { return sessionStorage.getItem(GATE_KEY) === '1'; } catch (e) { return false; } }
+  // 解锁标记存的是当前密码哈希（和本次会话绑定），不再是无意义的固定值 '1'
+  function gateUnlocked() {
+    try { return sessionStorage.getItem(GATE_KEY) === String(PAGE_DATA.passwordHash); } catch (e) { return false; }
+  }
   function unlockGate() {
-    try { sessionStorage.setItem(GATE_KEY, '1'); } catch (e) {}
+    try { sessionStorage.setItem(GATE_KEY, String(PAGE_DATA.passwordHash)); } catch (e) {}
     gate.classList.add('gone');
     document.body.style.overflow = '';
     setTimeout(function () { gate.style.display = 'none'; }, 460);
   }
 
-  function tryUnlock() {
-    if (code === String(PAGE_DATA.password)) {
-      unlockGate();
-    } else {
-      gateErr.textContent = '不对哦，再想想属于我们的那一天？';
-      setTimeout(function () { gateErr.textContent = ''; resetCode(); }, 500);
+  /* ---------- SHA-256（只用来比对密码，页面不保存明文） ----------
+     优先用浏览器自带的 crypto.subtle.digest（需要 https / localhost 等安全上下文）；
+     不可用时（例如 file:// 直接打开，或部分老旧微信 WebView）退回下面的纯 JS 实现，
+     两者算出的十六进制结果完全一致，所以密码门在哪里都能正常解锁。 */
+  function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+  function sha256HexJS(str) {
+    function utf8(s) {
+      var out = [], i, c;
+      for (i = 0; i < s.length; i++) {
+        c = s.charCodeAt(i);
+        if (c < 0x80) out.push(c);
+        else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+        else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+          var c2 = s.charCodeAt(++i);
+          var cp = 0x10000 + ((c & 0x3ff) << 10) + (c2 & 0x3ff);
+          out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+        } else out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+      }
+      return out;
     }
+    var K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var bytes = utf8(str);
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    bytes.push(0, 0, 0, 0);
+    bytes.push((bitLen >>> 24) & 0xff, (bitLen >>> 16) & 0xff, (bitLen >>> 8) & 0xff, bitLen & 0xff);
+    var w = new Array(64);
+    for (var off = 0; off < bytes.length; off += 64) {
+      var i;
+      for (i = 0; i < 16; i++) {
+        w[i] = (bytes[off + i * 4] << 24) | (bytes[off + i * 4 + 1] << 16) | (bytes[off + i * 4 + 2] << 8) | bytes[off + i * 4 + 3];
+      }
+      for (i = 16; i < 64; i++) {
+        var s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        var s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (i = 0; i < 64; i++) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var hex = '';
+    for (var j = 0; j < 8; j++) hex += ('00000000' + (H[j] >>> 0).toString(16)).slice(-8);
+    return hex;
+  }
+
+  function sha256Hex(str, cb) {
+    var c = window.crypto || window.msCrypto;
+    if (c && c.subtle && c.subtle.digest && typeof TextEncoder !== 'undefined' && typeof Promise !== 'undefined') {
+      try {
+        c.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+          var arr = new Uint8Array(buf), hex = '';
+          for (var i = 0; i < arr.length; i++) hex += ('0' + arr[i].toString(16)).slice(-2);
+          cb(hex);
+        }, function () { cb(sha256HexJS(str)); });
+        return;
+      } catch (e) {}
+    }
+    cb(sha256HexJS(str));
+  }
+
+  function tryUnlock() {
+    sha256Hex(code, function (hex) {
+      if (hex === String(PAGE_DATA.passwordHash).toLowerCase()) {
+        unlockGate();
+      } else {
+        gateErr.textContent = '不对哦，再想想我们相遇的那一天？';
+        setTimeout(function () { gateErr.textContent = ''; resetCode(); }, 500);
+      }
+    });
   }
 
   gatePad.addEventListener('click', function (e) {
@@ -512,6 +603,32 @@ const PAGE_DATA = {
 
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
+  // 按日历上的纪念日（11-26）来数“第 N 年”，不再用 天数 / 365，闰年不会提前跳年：
+  // 第一个 11-26（2026-11-26）之前是第 1 年，从 2026-11-26 起是第 2 年，
+  // 从 2027-11-26 起是第 3 年……以此类推。
+  // 返回：今天是不是纪念日、今天这个纪念日是第几年、下一个纪念日日期与“第 N 年”、距下一个纪念日的天数。
+  function getAnniversaryInfo(nowMs) {
+    var MD = PAGE_DATA.anniversary;
+    var nowD = new Date(nowMs);
+    var today = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
+    var startD = new Date(startAt);
+    var y = startD.getFullYear();
+    if (new Date(y, MD[0] - 1, MD[1]) < new Date(startD.getFullYear(), startD.getMonth(), startD.getDate())) y++;
+    var passed = 0, last = null, next = null;
+    while (true) {
+      var d = new Date(y, MD[0] - 1, MD[1]);
+      if (d <= today) { passed++; last = d; y++; }
+      else { next = d; break; }
+    }
+    return {
+      isToday: !!last && last.getTime() === today.getTime(),
+      todayYear: passed,
+      nextDate: next,
+      nextYear: passed + 1,
+      daysLeft: Math.round((next - today) / 86400000)
+    };
+  }
+
   function tickCounter() {
     var now = Date.now();
     var diff = Math.max(now - startAt, 0);
@@ -524,17 +641,13 @@ const PAGE_DATA = {
     mNum.textContent = pad(m);
     sNum.textContent = pad(s);
 
-    // 下一个纪念日
-    var MD = PAGE_DATA.anniversary;
-    var nowD = new Date();
-    var today = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
-    var anniv = new Date(nowD.getFullYear(), MD[0] - 1, MD[1]);
-    if (anniv <= today) {
-      anniv = new Date(nowD.getFullYear() + 1, MD[0] - 1, MD[1]);
+    // 下一个纪念日：纪念日当天显示“就是今天”，不会跳到下一年
+    var ai = getAnniversaryInfo(now);
+    if (ai.isToday) {
+      nextAnniv.innerHTML = '<b>纪念日就是今天</b> ♡ 我们在一起第 ' + ai.todayYear + ' 年啦';
+    } else {
+      nextAnniv.innerHTML = '再过 <b>' + ai.daysLeft + '</b> 天，就是我们在一起第 <b>' + ai.nextYear + '</b> 年的纪念日';
     }
-    var left = Math.ceil((anniv - today) / 86400000);
-    var n = Math.floor(days / 365) + 1;
-    nextAnniv.innerHTML = '再过 <b>' + left + '</b> 天，就是我们在一起第 <b>' + n + '</b> 年的纪念日';
 
     // 距离第一次见面：小胶囊倒数
     var meetAt = parseISO(PAGE_DATA.meetDate, '2027-03-24T00:00:00+08:00');
@@ -637,7 +750,9 @@ const PAGE_DATA = {
     env.addEventListener('click', function () {
       var L = PAGE_DATA.letters[idx];
       if (!L) return;
-      lpTitle.textContent = L.title;
+      // 信封标题可能被编辑过：优先用信封上当前显示的文字，弹层和信封才一致
+      var titleEl = env.querySelector('h3');
+      lpTitle.textContent = titleEl ? titleEl.textContent : L.title;
       var d = new Date();
       lpDate.textContent = d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · 第 ' + Math.max(Math.floor((Date.now() - startAt) / 86400000), 0) + ' 天';
       lpBody.textContent = L.body;
@@ -715,7 +830,93 @@ const PAGE_DATA = {
   });
 
   /* ============ 导出新版 HTML ============ */
+  // 把页面上当前的内容（包括编辑过的时间线文字、信封标题）写回 PAGE_DATA，
+  // 这样导出的文件自带所有改动，在任何设备上打开都渲染得一模一样。
+  function syncPageDataFromDOM() {
+    var items = tlBox.querySelectorAll('.t-item');
+    var timeline = [];
+    items.forEach(function (item) {
+      var dateEl = item.querySelector('.t-date');
+      var titleEl = item.querySelector('.t-title');
+      var emoEl = titleEl ? titleEl.querySelector('.emo') : null;
+      var textEl = item.querySelector('.t-text');
+      var title = '';
+      if (titleEl) {
+        for (var n = titleEl.firstChild; n; n = n.nextSibling) {
+          if (n !== emoEl) title += n.textContent || '';
+        }
+      }
+      var ev = {
+        date: dateEl ? dateEl.textContent : '',
+        emo: emoEl ? emoEl.textContent : '',
+        title: title,
+        text: textEl ? textEl.textContent : ''
+      };
+      if (item.classList.contains('gold')) ev.gold = true;
+      timeline.push(ev);
+    });
+    if (items.length) PAGE_DATA.timeline = timeline;
+
+    letterBoxes.querySelectorAll('.env').forEach(function (env) {
+      var idx = parseInt(env.getAttribute('data-letter'), 10);
+      var h3 = env.querySelector('h3');
+      if (!isNaN(idx) && h3 && PAGE_DATA.letters[idx]) {
+        PAGE_DATA.letters[idx].title = h3.textContent;
+      }
+    });
+  }
+
+  // 把字符串转成可安全嵌入脚本标签的 JS 字面量（把 < 转义成 \u003c，防止文字里出现结束标签把脚本截断）
+  function jsString(s) {
+    return JSON.stringify(String(s))
+      .replace(/</g, '\\u003c')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+  }
+  // 把值序列化成合法的 JS 字面量（key 不加引号、两格缩进，和手写的 PAGE_DATA 风格一致）
+  function serializeValue(v, depth) {
+    var pad = new Array(depth + 1).join('  ');
+    var padIn = pad + '  ';
+    if (v === null) return 'null';
+    if (typeof v === 'string') return jsString(v);
+    if (typeof v === 'number') return isFinite(v) ? String(v) : 'null';
+    if (typeof v === 'boolean') return v ? 'true' : 'false';
+    if (Object.prototype.toString.call(v) === '[object Array]') {
+      if (!v.length) return '[]';
+      var inline = true, i;
+      for (i = 0; i < v.length; i++) {
+        if (v[i] !== null && typeof v[i] === 'object') { inline = false; break; }
+      }
+      if (inline) {
+        var parts = [];
+        for (i = 0; i < v.length; i++) parts.push(serializeValue(v[i], depth + 1));
+        return '[' + parts.join(', ') + ']';
+      }
+      var arr = [];
+      for (i = 0; i < v.length; i++) arr.push(padIn + serializeValue(v[i], depth + 1));
+      return '[\n' + arr.join(',\n') + '\n' + pad + ']';
+    }
+    if (typeof v === 'object') {
+      var out = [];
+      for (var k in v) {
+        if (!Object.prototype.hasOwnProperty.call(v, k)) continue;
+        if (typeof v[k] === 'undefined' || typeof v[k] === 'function') continue;
+        var key = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(k) ? k : jsString(k);
+        out.push(padIn + key + ': ' + serializeValue(v[k], depth + 1));
+      }
+      return out.length ? '{\n' + out.join(',\n') + '\n' + pad + '}' : '{}';
+    }
+    return 'null';
+  }
+
   document.getElementById('exportBtn').addEventListener('click', function () {
+    // 先把当前 DOM 里渲染/编辑后的内容写回 PAGE_DATA（时间线、信件标题等）
+    syncPageDataFromDOM();
+    // 编辑面板里选的起始日期同步进 PAGE_DATA.togetherDate（保持原有行为）
+    if (startDateInput.value) {
+      PAGE_DATA.togetherDate = startDateInput.value + 'T00:00:00+08:00';
+    }
+
     var clone = document.documentElement.cloneNode(true);
     // 清空动态渲染容器：页面打开时脚本会按 PAGE_DATA 重新渲染，
     // 不清空的话导出的文件会把时间线和信箱重复渲染两遍
@@ -735,14 +936,19 @@ const PAGE_DATA = {
     if (ep) ep.classList.remove('show');
     var lo = clone.querySelector('#letterOverlay');
     if (lo) lo.classList.remove('show');
-    var html = '<!DOCTYPE html>\n' + clone.outerHTML;
-    // 把编辑面板里选的起始日期同步进 PAGE_DATA.togetherDate
-    if (startDateInput.value) {
-      html = html.replace(
-        /togetherDate:\s*'[^']*'/,
-        "togetherDate: '" + startDateInput.value + "T00:00:00+08:00'"
+    // 把克隆文档脚本里的整段 PAGE_DATA 换成当前数据的序列化结果（自包含，且不含明文密码）
+    var sc = clone.querySelector('script');
+    if (sc) {
+      // 标记拆开拼，避免这段代码自己也被当成 PAGE_DATA 的起止标记
+      var mb = '// ==PAGE_DATA_' + 'BEGIN==';
+      var me = '// ==PAGE_DATA_' + 'END==';
+      var block = mb + '\nconst PAGE_DATA = ' + serializeValue(PAGE_DATA, 0) + ';\n' + me;
+      sc.textContent = sc.textContent.replace(
+        /\/\/ ==PAGE_DATA_BEGIN==[\s\S]*?\/\/ ==PAGE_DATA_END==/,
+        function () { return block; }
       );
     }
+    var html = '<!DOCTYPE html>\n' + clone.outerHTML;
     var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
